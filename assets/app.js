@@ -20,7 +20,9 @@
   var toastTimer = null;
 
   var manifest = window.KAOYAN_MANIFEST || { years: [], totalPlannedPassages: 68 };
-  var dataStore = window.KAOYAN_DATA || {};
+  var loadingYear = null;
+  var loadErrorYear = null;
+  var loadingPromises = {};
 
   function loadState() {
     try {
@@ -93,12 +95,77 @@
     }, 2200);
   }
 
+  function getYearManifestItem(year) {
+    if (!Array.isArray(manifest.years)) {
+      return null;
+    }
+    for (var i = 0; i < manifest.years.length; i += 1) {
+      if (manifest.years[i].year === year) {
+        return manifest.years[i];
+      }
+    }
+    return null;
+  }
+
   function getYearData(year) {
-    var entry = dataStore[year];
+    var store = window.KAOYAN_DATA || {};
+    var entry = store[year];
     if (entry && Array.isArray(entry.passages) && entry.passages.length > 0) {
       return entry;
     }
     return null;
+  }
+
+  function ensureYearLoaded(year) {
+    if (getYearData(year)) {
+      loadingYear = null;
+      loadErrorYear = null;
+      return Promise.resolve(true);
+    }
+    var item = getYearManifestItem(year);
+    if (!item || !item.ready || !item.script) {
+      loadingYear = null;
+      loadErrorYear = null;
+      return Promise.resolve(false);
+    }
+    if (loadingPromises[year]) {
+      return loadingPromises[year];
+    }
+
+    loadingYear = year;
+    loadErrorYear = null;
+    renderArticle();
+
+    loadingPromises[year] = new Promise(function (resolve) {
+      var script = document.createElement('script');
+      script.src = item.script;
+      script.async = true;
+      script.onload = function () {
+        delete loadingPromises[year];
+        if (loadingYear === year) {
+          loadingYear = null;
+        }
+        loadErrorYear = null;
+        if (state.year === year) {
+          renderAll();
+        }
+        resolve(true);
+      };
+      script.onerror = function () {
+        delete loadingPromises[year];
+        if (loadingYear === year) {
+          loadingYear = null;
+        }
+        loadErrorYear = year;
+        if (state.year === year) {
+          renderAll();
+        }
+        resolve(false);
+      };
+      document.body.appendChild(script);
+    });
+
+    return loadingPromises[year];
   }
 
   function getCurrentPassage() {
@@ -124,16 +191,19 @@
 
   function countCompletedInYear(year) {
     var yd = getYearData(year);
-    if (!yd) {
-      return 0;
+    if (yd) {
+      var count = 0;
+      yd.passages.forEach(function (p) {
+        if (state.completed[p.id]) {
+          count += 1;
+        }
+      });
+      return count;
     }
-    var count = 0;
-    yd.passages.forEach(function (p) {
-      if (state.completed[p.id]) {
-        count += 1;
-      }
-    });
-    return count;
+    var prefix = year + '-text-';
+    return Object.keys(state.completed).filter(function (k) {
+      return k.indexOf(prefix) === 0 && Boolean(state.completed[k]);
+    }).length;
   }
 
   function updateVocabCounters() {
@@ -196,7 +266,9 @@
         expandAllActive = false;
         saveState();
         renderAll();
-        if (onSelect && !item.ready) {
+        if (item.ready && !getYearData(item.year)) {
+          ensureYearLoaded(item.year);
+        } else if (onSelect && !item.ready) {
           onSelect();
         }
       });
@@ -251,6 +323,10 @@
       if (yd && passage) {
         var modeLabel = state.mode === 'blind' ? '盲读自测模式' : (state.mode === 'skeleton' ? '主干透视模式' : '全览精读模式');
         meta.textContent = passage.topicTag + ' / ' + modeLabel + (state.longOnly ? ' / 仅看长难句' : '');
+      } else if (loadingYear === state.year) {
+        meta.textContent = '正在加载精读内容...';
+      } else if (loadErrorYear === state.year) {
+        meta.textContent = '加载失败，请点击重试';
       } else {
         meta.textContent = '规划年份，待录入精读内容';
       }
@@ -627,6 +703,26 @@
 
     var passage = getCurrentPassage();
     if (!passage) {
+      if (loadingYear === state.year) {
+        var loadingBox = el('div', 'empty-state');
+        loadingBox.appendChild(el('h2', 'empty-title', '正在加载' + state.year + '年精读内容...'));
+        loadingBox.appendChild(el('p', 'empty-desc', '首次切换该年份需按需拉取对应精读文件，加载完成后将直接呈现全部译文、长难句拆解与高频词汇。'));
+        container.appendChild(loadingBox);
+        return;
+      }
+      if (loadErrorYear === state.year) {
+        var errorBox = el('div', 'empty-state');
+        errorBox.appendChild(el('h2', 'empty-title', state.year + '年精读内容加载失败'));
+        errorBox.appendChild(el('p', 'empty-desc', '网络波动或本地文件缺失，请稍后重试。'));
+        var retryBtn = el('button', 'btn-primary', '重新加载');
+        retryBtn.type = 'button';
+        retryBtn.addEventListener('click', function () {
+          ensureYearLoaded(state.year);
+        });
+        errorBox.appendChild(retryBtn);
+        container.appendChild(errorBox);
+        return;
+      }
       var empty = el('div', 'empty-state');
       empty.appendChild(el('h2', 'empty-title', state.year + '年考研英语一阅读内容待录入'));
       empty.appendChild(el('p', 'empty-desc', '该年份已在2010年至2026年精读路线中预留接口。后续按项目说明新增对应年份数据文件，即可直接点亮阅读与长难句解析功能。'));
@@ -1152,4 +1248,7 @@
 
   bindEvents();
   renderAll();
+  if (!getYearData(state.year)) {
+    ensureYearLoaded(state.year);
+  }
 })();
