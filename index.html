@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FAF8F4">
+  <title>考研英语一历年阅读精读站</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="desktopSidebar" aria-label="年份与篇目导航">
+      <div class="sidebar-brand">
+        <h1 class="brand-title">考研英语一精读站</h1>
+        <p class="brand-subtitle">2010年至2026年真题阅读路线</p>
+      </div>
+
+      <div class="progress-summary" id="sidebarProgress">
+        <div class="progress-row">
+          <span class="progress-label">当年完成度</span>
+          <span class="progress-value" id="yearProgressText">0/4篇</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="yearProgressBar"></div>
+        </div>
+        <div class="progress-row progress-row-sub">
+          <span class="progress-label">总路线进度</span>
+          <span class="progress-value" id="totalProgressText">0/68篇</span>
+        </div>
+      </div>
+
+      <nav class="year-nav" id="yearNav" aria-label="年份列表"></nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn-text" id="desktopResetBtn">重置学习进度</button>
+        <p class="sidebar-note">个人学习笔记整理，仅作非商用精读复盘使用。</p>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar" id="topbar">
+        <div class="topbar-left">
+          <div class="topbar-breadcrumb" id="topbarBreadcrumb">2010年考研英语一</div>
+          <div class="topbar-meta" id="topbarMeta">共4篇精读已就绪</div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="mode-btn desktop-only" id="desktopLongOnlyBtn" aria-pressed="false">仅看长难句</button>
+          <button type="button" class="mode-btn desktop-only" id="desktopVocabBtn">生词本<span class="vocab-count" id="desktopVocabCount">0</span></button>
+        </div>
+      </header>
+
+      <main class="content-area" id="mainContent">
+        <div class="passage-tabs desktop-only" id="passageTabs" role="tablist" aria-label="当前年份篇目切换"></div>
+
+        <section class="toolbar desktop-only" aria-label="阅读模式切换">
+          <div class="segmented" role="group" aria-label="阅读模式">
+            <button type="button" class="seg-btn" data-mode="blind">盲读自测</button>
+            <button type="button" class="seg-btn" data-mode="skeleton">主干透视</button>
+            <button type="button" class="seg-btn" data-mode="full">全览精读</button>
+          </div>
+          <div class="toolbar-secondary">
+            <button type="button" class="btn-subtle" id="expandAllBtn">展开全文译文</button>
+          </div>
+        </section>
+
+        <article class="article-container" id="articleContainer" aria-live="polite"></article>
+      </main>
+    </div>
+  </div>
+
+  <nav class="mobile-bottom-bar mobile-only" aria-label="移动端阅读控制">
+    <button type="button" class="bottom-btn" data-mobile-mode="blind">盲读</button>
+    <button type="button" class="bottom-btn" data-mobile-mode="skeleton">透视</button>
+    <button type="button" class="bottom-btn" data-mobile-mode="full">全览</button>
+    <button type="button" class="bottom-btn" id="mobileCatalogBtn">目录</button>
+    <button type="button" class="bottom-btn" id="mobileVocabBtn">生词<span class="bottom-count" id="mobileVocabCount">0</span></button>
+  </nav>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+
+  <section class="drawer" id="catalogDrawer" role="dialog" aria-modal="true" aria-labelledby="catalogDrawerTitle" hidden>
+    <div class="drawer-handle" aria-hidden="true"></div>
+    <div class="drawer-header">
+      <h2 class="drawer-title" id="catalogDrawerTitle">年份与篇目目录</h2>
+      <button type="button" class="btn-close" data-close-drawer="catalogDrawer" aria-label="关闭目录">关闭</button>
+    </div>
+    <div class="drawer-body" id="catalogDrawerBody"></div>
+    <div class="drawer-footer">
+      <button type="button" class="btn-subtle btn-block" id="mobileLongOnlyBtn" aria-pressed="false">切换为仅看长难句</button>
+      <button type="button" class="btn-text btn-block" id="mobileResetBtn">重置学习进度</button>
+    </div>
+  </section>
+
+  <section class="drawer" id="vocabDrawer" role="dialog" aria-modal="true" aria-labelledby="vocabDrawerTitle" hidden>
+    <div class="drawer-handle" aria-hidden="true"></div>
+    <div class="drawer-header">
+      <h2 class="drawer-title" id="vocabDrawerTitle">个人生词本</h2>
+      <button type="button" class="btn-close" data-close-drawer="vocabDrawer" aria-label="关闭生词本">关闭</button>
+    </div>
+    <div class="drawer-controls">
+      <div class="filter-tabs" role="tablist" aria-label="生词筛选">
+        <button type="button" class="filter-tab is-active" data-vocab-filter="all">全部</button>
+        <button type="button" class="filter-tab" data-vocab-filter="learning">未掌握</button>
+        <button type="button" class="filter-tab" data-vocab-filter="mastered">已掌握</button>
+      </div>
+      <div class="vocab-actions-row">
+        <button type="button" class="btn-subtle" id="maskMeaningBtn" aria-pressed="false">遮盖释义自测</button>
+        <button type="button" class="btn-subtle" id="exportVocabBtn">导出笔记</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="vocabDrawerBody"></div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data/manifest.js"></script>
+  <script src="data/years/2010.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
